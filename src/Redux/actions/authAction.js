@@ -11,11 +11,13 @@ export const loginUser=(data)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:LOGIN_USER,
             payload: e.response,
         })
+        return e.response;
     }
 }
 
@@ -28,10 +30,12 @@ export const signupUser=(data)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:SIGNUP_USER,
             payload: e.response,
         })
+        return e.response;
     }
 }

@@ -10,6 +10,7 @@ export const getAllNotes=()=>async(dispatch)=>{
             type:GET_ALL_NOTES,
             payload:response
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -27,6 +28,7 @@ export const createNote=(formData)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -44,6 +46,7 @@ export const deleteNote=(id)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,

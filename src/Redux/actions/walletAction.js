@@ -11,6 +11,7 @@ export const getAllWallet=()=>async(dispatch)=>{
             type:GET_ALL_WALLETS,
             payload:response
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -26,6 +27,7 @@ export const createWallet=(formData)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -41,6 +43,7 @@ export const deleteWallet=(id)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -56,6 +59,7 @@ export const updateWallet=(id,formdata)=>async (dispatch)=>{
             type:UPDATE_WALLET,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,

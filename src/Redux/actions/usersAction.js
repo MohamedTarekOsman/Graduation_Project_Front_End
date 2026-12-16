@@ -11,6 +11,7 @@ export const getAllUsers=()=>async (dispatch)=>{
             type:GET_ALL_USERS,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -25,6 +26,7 @@ export const updateUser=(id,formdata)=>async(dispatch)=>{
             type:UPDATE_USER,
             payload:response
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -39,6 +41,7 @@ export const deleteUser=(id)=>async(dispatch)=>{
             type:DELETE_USER,
             payload:response
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,

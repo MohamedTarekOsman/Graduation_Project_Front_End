@@ -12,6 +12,7 @@ export const getAllAttendance=()=>async(dispatch)=>{
             type:GET_ALL_ATTENDANCES,
             payload:response
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -28,6 +29,7 @@ export const createAttendance=(formData)=>async (dispatch)=>{
             type:CREATE_ATTENDANCE,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -46,6 +48,7 @@ export const getOneAttendance=(id)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -64,6 +67,7 @@ export const deleteAttendance=(id)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -81,6 +85,7 @@ export const updateAttendance=(id,formdata)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
