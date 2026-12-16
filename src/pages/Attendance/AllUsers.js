@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import SideNavbar from "../../components/SideNavbar";
 import TopNavbar from "../../components/TopNavbar";
 import { useDispatch, useSelector } from "react-redux";
-import  DataTable  from "datatables.net-dt";
 import {
   deleteUser,
   getAllUsers,
@@ -14,7 +13,8 @@ import { getAllTasks, updateTask } from "../../Redux/actions/taskActions"; // Im
 import Swal from "sweetalert2";
 
 const AllUsers = () => {
-  const [dataLoaded, setDataLoaded] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState({key:'username',direction:1});
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [currentUser,SetCurrentUser]=useState(null);
   const [formData, setFormData] = useState({
@@ -30,14 +30,14 @@ const AllUsers = () => {
   const allusers = useSelector((state) => state.userReducer.user);
   useEffect(() => {
     SetCurrentUser(JSON.parse(localStorage.getItem('user')));
-    dispatch(getAllUsers()).then(() => setDataLoaded(true));
+    dispatch(getAllUsers());
   }, [dispatch]);
 
-  useEffect(() => {
-    if (!dataLoaded) return;
-    const dataTable = new DataTable('#myTable', {searching:true});
-    return () => dataTable.destroy();
-  }, [dataLoaded,allusers.data]);
+  const toggleSort = key => setSort(old => ({key,direction:old.key===key ? -old.direction : 1}));
+  const visibleUsers = (Array.isArray(allusers.data) ? allusers.data : [])
+    .filter(item => currentUser?.role !== 'manager' || item.role === 'employee')
+    .filter(item => [item.username,item.role,item.first_name,item.last_name].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a,b)=>sort.direction*String(a[sort.key] || '').localeCompare(String(b[sort.key] || ''),undefined,{numeric:true}));
 
   const SendTask = async (selecteduser) => {
     const tasks = await dispatch(getAllTasks());
@@ -127,129 +127,38 @@ const AllUsers = () => {
         <div className="card">
           <div className="table-responsive p-0">
             <div className="card-header pb-0">
-              <h6>Authors table</h6>
+              <h6>إدارة المستخدمين</h6>
+              <input type="search" aria-label="بحث في المستخدمين" className="form-control my-2" placeholder="بحث في المستخدمين" value={query} onChange={event=>setQuery(event.target.value)} />
             </div>
             <table className="table align-items-center" id="myTable">
               
               <thead className="text-light ">
                 <tr>
                 <th className="bg-success text-white ">العمليات</th>
-                <th className="bg-success text-white">تاريخ الاضافة</th>
-                <th className="bg-success text-white">اسم المستخدم</th>
+                <th className="bg-success text-white"><button className="btn btn-sm btn-link text-white mb-0" type="button" onClick={()=>toggleSort('updatedAt')}>آخر تحديث</button></th>
+                <th className="bg-success text-white"><button className="btn btn-sm btn-link text-white mb-0" type="button" onClick={()=>toggleSort('username')}>اسم المستخدم</button></th>
                 <th className="bg-success text-white">الدور</th>
                 <th className="bg-success text-white ">الاسم</th>
                 </tr>
               </thead>
 
               <tbody id="tableData">
-                {currentUser?.role=="manager"?Array.isArray(allusers.data) && allusers.data.length > 0
-                  ? (allusers.data.filter(item=>item.role=="employee").map((item, index) => (
-                      <tr key={index}>
-                          <td>
-                            {currentUser?.role=="manager"? <button
-                              type="button"
-                              className="btn btn-warning mx-2"
-                              onClick={() => SendTask(item)}
-                            >
-                              ارسال مهمة
-                            </button>:
-                            <>
-                            <button
-                              type="button"
-                              className="btn btn-danger"
-                              onClick={() => deleteuser(item._id)}
-                            >
-                              حذف
-                            </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-success mx-2"
-                              data-bs-toggle="modal"
-                              data-bs-target="#exampleModal"
-                              onClick={() => handleEditButtonClick(item)}
-                            >
-                              تعديل
-                            </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-primary "
-                              data-bs-toggle="modal"
-                              data-bs-target="#exampleModal"
-                              onClick={() => handleEditPasswordClick(item)}
-                            >
-                              تعديل كلمة السر
-                            </button>
-                            </>
-                            }
-                          </td>
-                        <td className="">
-                          {new Date(item.updatedAt).getDate()}/
-                          {new Date(item.updatedAt).getMonth() + 1}/
-                          {new Date(item.updatedAt).getFullYear()}
-                        </td>
-                        <td className="">{item.username}</td>
-                        <td className="">{item.role}</td>
-                        <td className="">
-                          {item.first_name} {item.last_name}
-                        </td>
-                      </tr>
-                    ))):"":Array.isArray(allusers.data) && allusers.data.length > 0
-                  ? (allusers.data.map((item, index) => (
-                      <tr key={index}>
-                          <td>
-                            {currentUser?.role=="manager"? <button
-                              type="button"
-                              className="btn btn-warning mx-2"
-                              onClick={() => SendTask(item)}
-                            >
-                              ارسال مهمة
-                            </button>:
-                            <>
-                            <button
-                              type="button"
-                              className="btn btn-danger"
-                              onClick={() => deleteuser(item._id)}
-                            >
-                              حذف
-                            </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-success mx-2"
-                              data-bs-toggle="modal"
-                              data-bs-target="#exampleModal"
-                              onClick={() => handleEditButtonClick(item)}
-                            >
-                              تعديل
-                            </button>
-
-                            <button
-                              type="button"
-                              className="btn btn-primary "
-                              data-bs-toggle="modal"
-                              data-bs-target="#exampleModal"
-                              onClick={() => handleEditPasswordClick(item)}
-                            >
-                              تعديل كلمة السر
-                            </button>
-                            </>
-                            }
-                          </td>
-                        <td className="">
-                          {new Date(item.updatedAt).getDate()}/
-                          {new Date(item.updatedAt).getMonth() + 1}/
-                          {new Date(item.updatedAt).getFullYear()}
-                        </td>
-                        <td className="">{item.username}</td>
-                        <td className="">{item.role}</td>
-                        <td className="">
-                          {item.first_name} {item.last_name}
-                        </td>
-                      </tr>
-                    ))):""
-                  }
+                {visibleUsers.map(item => (
+                  <tr key={item._id}>
+                    <td>{currentUser?.role === 'manager' ? (
+                      <button type="button" className="btn btn-warning mx-2" onClick={()=>SendTask(item)}>ارسال مهمة</button>
+                    ) : (
+                      <>
+                        {item._id !== currentUser?._id && <button type="button" className="btn btn-danger" onClick={()=>deleteuser(item._id)}>حذف</button>}
+                        <button type="button" className="btn btn-success mx-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onClick={()=>handleEditButtonClick(item)}>تعديل</button>
+                        <button type="button" className="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exampleModal" onClick={()=>handleEditPasswordClick(item)}>تعديل كلمة السر</button>
+                      </>
+                    )}</td>
+                    <td>{new Date(item.updatedAt).toLocaleDateString('ar-EG')}</td>
+                    <td>{item.username}</td><td>{item.role}</td><td>{item.first_name} {item.last_name}</td>
+                  </tr>
+                ))}
+                {!visibleUsers.length && <tr><td colSpan={5}>لا يوجد مستخدمون مطابقون</td></tr>}
               </tbody>
             </table>
           </div>
