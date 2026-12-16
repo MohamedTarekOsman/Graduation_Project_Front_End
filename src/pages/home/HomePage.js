@@ -7,24 +7,22 @@ import { Calendar } from 'fullcalendar'
 import { FaChartPie, FaPaperPlane, FaHourglassHalf, FaCheckCircle } from 'react-icons/fa';
 import { IoTrashBin } from "react-icons/io5";
 import { useDispatch, useSelector } from 'react-redux'
-import { getAllTasks } from '../../Redux/actions/taskActions'
+import baseUrl from '../../API/baseUrl';
+import { GET_ALL_NOTES } from '../../Redux/types';
 import SideNavbar from '../../components/SideNavbar'
 import TopNavbar from '../../components/TopNavbar'
 import Swal from 'sweetalert2'
 import { createNote, deleteNote, getAllNotes } from '../../Redux/actions/noteAction'
 import { Link } from 'react-router-dom';
-import { getAllUsers } from '../../Redux/actions/usersAction';
-import { getAllWallet } from '../../Redux/actions/walletAction';
 const HomePage = () => {
   const user=JSON.parse(localStorage.getItem('user'))
   const dispatch=useDispatch()
-  const alltasks=useSelector(state=>state.taskReducer.task)
   const allnotes=useSelector(state=>state.noteReducer.notes)
-  const allusers=useSelector(state=>state.userReducer.user)
-  const allwallet=useSelector(state=>state.walletReducer.wallet)
-  const [totalAmountReceived, setTotalAmountReceived] = useState(0);
   const calendarRef = useRef(null);
   const role = user?.role;
+  const [overview, setOverview] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const alltasks = {data:overview?.tasks};
 function addPrivateNote() {
   // Display the form inside SweetAlert
   Swal.fire({
@@ -79,12 +77,14 @@ const deletePrivateNote=async(id) => {
 
   useEffect(() => {
     if (!role) return;
-    dispatch(getAllTasks());
-    dispatch(getAllNotes());
-    if (role === 'admin') {
-      dispatch(getAllUsers());
-      dispatch(getAllWallet());
-    }
+    let active = true;
+    const headers = {Authorization:`Bearer ${localStorage.getItem('token')}`};
+    baseUrl.get('/tasks/dashboard/overview',{headers}).then(({data:{data}}) => {
+      if (!active) return;
+      setOverview(data);
+      dispatch({type: GET_ALL_NOTES, payload: {data:data.notes}});
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
   }, [dispatch, role]);
 
   useEffect(() => {
@@ -108,22 +108,13 @@ const deletePrivateNote=async(id) => {
     return () => source.remove();
   }, [alltasks.data, role, user?._id]);
 
-  useEffect(() => {
-    if (allwallet.data && allwallet.data.length > 0) {
-        const totalAmount = allwallet.data.reduce((acc, item) => acc + parseFloat(item.amount_received_from_customer || 0), 0);
-        setTotalAmountReceived(totalAmount);
-    } else {
-        setTotalAmountReceived(0);
-    }
-}, [allwallet.data]);
-
-
   return (
     <>
     <SideNavbar/>
 
     <main className="main-content position-relative border-radius-lg ">
     <TopNavbar/>
+    {!overview && <p className="px-4 text-white" role="status">{loadError ? "تعذر تحميل لوحة التحكم. حاول مرة أخرى." : "جاري تحميل لوحة التحكم"}</p>}
     <div className="header bg-primary pb-3">
       <div className='container py-4'>
       <div className="row align-items-center">
@@ -209,9 +200,7 @@ const deletePrivateNote=async(id) => {
                     <div className="col">
                         <h5 className="card-title text-uppercase text-muted mb-0">اجمالي الموظفين</h5>
                         <span className="h3 font-weight-bold mb-0">{
-                            Array.isArray(allusers.data) && allusers.data.length > 0 ?(
-                                allusers.data.length
-                            ):""
+                            overview?.userCount ?? "…"
                             }</span>
                     </div>
                     <div className="col-auto">
@@ -278,7 +267,7 @@ const deletePrivateNote=async(id) => {
                 <div className="row">
                     <div className="col">
                         <h5 className="card-title text-muted mb-0" style={{fontSize:'18.2px'}}>اجمالي المبالغ المصروفة</h5>
-                        <span className="h3 font-weight-bold mb-0">{totalAmountReceived} EGP</span>
+                        <span className="h3 font-weight-bold mb-0">{overview?.walletTotal ?? "…"} EGP</span>
                     </div>
                     <div className="col-auto">
                         <div className="icon icon-shape bg-gradient-success shadow-success text-center rounded-circle">
