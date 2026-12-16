@@ -16,7 +16,7 @@ const TopNavbar = () => {
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem('user'));
     setCurrentUser(storedUser);
-    const socket = new WebSocket('ws://localhost:8000');
+    const socket = new WebSocket(process.env.REACT_APP_WS_URL || 'ws://localhost:8000');
 
     socket.onopen = () => {
       console.log('WebSocket connection established');
