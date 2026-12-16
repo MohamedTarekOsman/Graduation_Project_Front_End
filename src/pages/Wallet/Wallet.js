@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAllWallet, createWallet, deleteWallet, updateWallet } from '../../Redux/actions/walletAction'; // Update with your specific actions
 import { getAllTasks } from '../../Redux/actions/taskActions';
 import Swal from 'sweetalert2';
+import { FaChartPie, FaPaperPlane } from 'react-icons/fa';
 import DataTable from 'datatables.net-dt';
 import SideNavbar from '../../components/SideNavbar';
 import TopNavbar from '../../components/TopNavbar';
@@ -11,7 +12,6 @@ import Button from 'react-bootstrap/Button';
 
 const Wallet = () => {
     const dispatch = useDispatch();
-    const user=JSON.parse(localStorage.getItem('user'))
     const alltasks = useSelector(state => state.taskReducer.task);
     const wallet = useSelector(state => state.walletReducer.wallet);
     const [dataLoaded, setDataLoaded] = useState(false);
@@ -94,7 +94,7 @@ const Wallet = () => {
                 var container_height = document.getElementById('swal2-html-container');
                 container_height.style.height = '200px';
 
-                if (dataLoaded) {
+                if (dataLoaded && Array.isArray(alltasks.data)) {
                     alltasks.data.filter(item => item.status === "تم القبول").forEach(function (task) {
                         var option = document.createElement('option');
                         option.value = task.code;
@@ -113,19 +113,24 @@ const Wallet = () => {
                 const selectedTask = document.getElementById('Mission_name').value;
                 const amountReceived = document.getElementById('amount_received_from_customer').value;
                 const current_user = JSON.parse(localStorage.getItem('user'));
+                if (!selectedTask || !amountReceived || Number(amountReceived) < 0) {
+                    Swal.showValidationMessage('اختر المهمة واكتب مبلغاً صحيحاً');
+                    return false;
+                }
                 return { code: selectedTask, amount_received_from_customer: amountReceived, receiver: current_user.username };
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        }).then((result) => {
+        }).then(async (result) => {
             if (result.isConfirmed) {
                 if (result.value) {
-                    dispatch(createWallet(result.value));
+                    const saved = await dispatch(createWallet(result.value));
+                    if (!saved) return Swal.fire('خطأ','تعذر تسجيل المبلغ','error');
+                    await dispatch(getAllWallet());
                     Swal.fire({
                         title: 'Success!',
                         text: 'تم تسجيل المبلغ بنجاح',
                         icon: 'success',
                     });
-                    dispatch(getAllWallet());
                 } else {
                     Swal.fire({
                         title: 'Error',
@@ -143,22 +148,18 @@ const Wallet = () => {
         setShowEditModal(true);
     };
 
-    const saveEditedItem = () => {
-        if (!editItem) return; // Return if editItem is null or undefined
+    const saveEditedItem = async () => {
+        if (!editItem || amountReceived === '' || Number(amountReceived) < 0) return; // Return if editItem is null or undefined
 
-        const updatedItem = {
-            ...editItem,
-            amount_received_from_customer: amountReceived,
-        };
-
-        dispatch(updateWallet(editItem._id, updatedItem)); // Pass editItem._id and updatedItem to updateWallet
+        const saved = await dispatch(updateWallet(editItem._id,{amount_received_from_customer:Number(amountReceived)}));
+        if (!saved) return Swal.fire('خطأ','تعذر تحديث المبلغ','error');
+        await dispatch(getAllWallet());
         setShowEditModal(false);
         Swal.fire({
             title: 'تم التعديل!',
             text: 'تم تحديث السجل بنجاح.',
             icon: 'success',
         });
-        dispatch(getAllWallet());
     };
 
     const handleDelete = async (walletId) => {
@@ -171,13 +172,14 @@ const Wallet = () => {
             cancelButtonText: 'إلغاء',
         }).then(async (result) => {
             if (result.isConfirmed) {
-                await dispatch(deleteWallet(walletId));
+                const deleted = await dispatch(deleteWallet(walletId));
+                if (!deleted) return Swal.fire('خطأ','تعذر حذف السجل','error');
+                await dispatch(getAllWallet());
                 Swal.fire({
                     title: 'تم الحذف!',
                     text: 'تم حذف السجل بنجاح.',
                     icon: 'success',
                 });
-                dispatch(getAllWallet()); 
             }
         });
     };
@@ -203,7 +205,7 @@ const Wallet = () => {
                                         </div>
                                         <div className="col-auto">
                                             <div className="icon icon-shape bg-gradient-primary shadow-primary text-center rounded-circle">
-                                                <i className="fas fa-chart-pie text-lg opacity-10" aria-hidden="true"></i>
+                                                <FaChartPie className="text-lg opacity-10" aria-hidden="true" />
                                             </div>
                                         </div>
                                     </div>
@@ -223,7 +225,7 @@ const Wallet = () => {
                                         </div>
                                         <div className="col-auto">
                                             <div className="icon icon-shape bg-gradient-warning shadow-warning text-center rounded-circle">
-                                                <i className="fas fa-paper-plane text-lg opacity-10" aria-hidden="true"></i>
+                                                <FaPaperPlane className="text-lg opacity-10" aria-hidden="true" />
                                             </div>
                                         </div>
                                     </div>

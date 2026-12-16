@@ -6,7 +6,7 @@ import { deleteTask, getAllTasks, updateTask } from '../../Redux/actions/taskAct
 import SideNavbar from '../../components/SideNavbar';
 import TopNavbar from '../../components/TopNavbar';
 import DataTable from 'datatables.net-dt';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { Modal, Button } from 'react-bootstrap'; // Import Bootstrap components
 import { deleteEmployeeLastJob } from '../../Redux/actions/employeeLastJobAcion';
@@ -15,12 +15,10 @@ const AllTasks = () => {
     const user=JSON.parse(localStorage.getItem('user'))
     const [dataLoaded, setDataLoaded] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    const [updateload, setUpdateLoad] = useState(false)
     const [currentTask, setCurrentTask] = useState(null);
     const [updatedTask, setUpdatedTask] = useState({});
     const dispatch = useDispatch();
     const alltasks = useSelector(state => state.taskReducer.task);
-    const updatedtask = useSelector(state => state.taskReducer.updateTask);
 
     useEffect(() => {
         const getTasks = async () => {
@@ -49,66 +47,39 @@ const AllTasks = () => {
     }, [dataLoaded, alltasks]);
 
     const handleDelete = async (id) => {
-        await dispatch(deleteTask(id));
-        Swal.fire({
-            title: 'عملية ناجحة',
-            text: 'تم ازالة المهمة بنجاح',
-            icon: 'success',
-            showConfirmButton: false,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            timer: 1500,
-            timerProgressBar: true
-        }).then(()=>{
-            window.location.reload();
-        })
-    }
+        const confirm = await Swal.fire({title:'حذف المهمة؟',icon:'warning',showCancelButton:true,confirmButtonText:'حذف'});
+        if (!confirm.isConfirmed) return;
+        const removed = await dispatch(deleteTask(id));
+        if (!removed) return Swal.fire('خطأ','تعذر حذف المهمة','error');
+        await dispatch(getAllTasks());
+        Swal.fire('تم حذف المهمة','','success');
+    };
 
     const handleEdit = (task) => {
         setCurrentTask(task);
         setUpdatedTask(task);
         setShowModal(true);
-    }
-
+    };
 
     const handleConfirmUpdate = async () => {
-        await dispatch(updateTask(currentTask._id, updatedTask))
-        setUpdateLoad(true)
+        const {code,department,subject,info,notes,registration_date} = updatedTask;
+        const saved = await dispatch(updateTask(currentTask._id,{code,department,subject,info,notes,registration_date}));
+        if (!saved) return Swal.fire('خطأ','تعذر تحديث المهمة','error');
         setShowModal(false);
-        dispatch(getAllTasks()); 
-    }
+        await dispatch(getAllTasks());
+        Swal.fire('تم تحديث المهمة','','success');
+    };
 
-    useEffect(()=>{
-        if(updateload===true){
-            if(updatedtask.error){
-                Swal.fire({
-                    title: 'عملية غير ناجحة',
-                    text: 'هذا الكود مستخدم من قبل',
-                    icon: 'error',
-                    showConfirmButton: false,
-                    allowOutsideClick: false,
-                    allowEscapeKey: false,
-                    timer: 1500,
-                    timerProgressBar: true
-                }).then(() => {
-                    window.location.reload();
-                });
-            }else if(updatedtask.data){
-                Swal.fire({
-                    title: 'عملية ناجحة',
-                    text: 'تم تحديث المهمة بنجاح',
-                    icon: 'success',
-                    showConfirmButton: false,
-                    allowOutsideClick: false,
-                    allowEscapeKey: false,
-                    timer: 1500,
-                    timerProgressBar: true
-                }).then(() => {
-                    window.location.reload();
-                });
-            }
+    const [params,setParams] = useSearchParams();
+    useEffect(() => {
+        const id = params.get('edit');
+        const found = id && alltasks.data?.find(item => item._id === id);
+        if (found && user?.role !== 'employee') {
+            handleEdit(found);
+            setParams({}, {replace:true});
         }
-    },[updateload])
+    }, [alltasks.data, params, setParams, user?.role]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setUpdatedTask(prevState => ({
@@ -206,7 +177,7 @@ const AllTasks = () => {
                                                 <td>{user?.role=="employee"&&item.status=="تم الإرسال"?"لم ترسل":item.status}</td>
                                                 <td>
                                                 {((user?.role=="admin"&&(item.status=='في انتظار القبول او الرفض'))||(user?.role=="manager"&&(item.status=='في انتظار القبول او الرفض')))?
-                                                <Link to={`/report?taskcode=${item.code}`}>
+                                                <Link to={`/report?taskcode=${encodeURIComponent(item.code)}`}>
                                                     <button type="button" className="btn btn-primary">مراجعة</button>
                                                 </Link>
                                                 :((user?.role=="admin"&&(item.status!="لم ترسل"))||(user?.role=="manager"&&(item.status!="لم ترسل")))? <button type="button" className="btn btn-danger" onClick={()=>{handleundo(item)}}>تراجع</button>:(user?.role === "admin" || user?.role === "manager") ? (
@@ -214,8 +185,8 @@ const AllTasks = () => {
                                                             <button type="button" className="btn btn-primary btn-edit" data-id={item._id}>تعديل</button>
                                                             <button type="button" className="btn btn-danger btn-remove mx-2" data-id={item._id}>حذف</button>
                                                         </>
-                                                    ) : user?.role === 'employee' && item.status === "تم الإرسال" ? (
-                                                        <Link to={`/newReport?taskcode=${item.code}`}>
+                                                    ) : user?.role === 'employee' && ["تم الإرسال","مرفوض"].includes(item.status) ? (
+                                                        <Link to={`/newReport?taskcode=${encodeURIComponent(item.code)}`}>
                                                             <button type='submit' className='btn btn-primary mt-3' style={{ float: 'right' }}>ارسال التقرير</button>
                                                         </Link>
                                                     ) : "قيد المراجعة"}
@@ -235,7 +206,7 @@ const AllTasks = () => {
                                                 <td>{user?.role=="employee"&&item.status=="تم الإرسال"?"لم ترسل":item.status}</td>
                                                 <td>
                                                 {((user?.role=="admin"&&(item.status=='في انتظار القبول او الرفض'))||(user?.role=="manager"&&(item.status=='في انتظار القبول او الرفض')))?
-                                                <Link to={`/report?taskcode=${item.code}`}>
+                                                <Link to={`/report?taskcode=${encodeURIComponent(item.code)}`}>
                                                     <button type="button" className="btn btn-primary">مراجعة</button>
                                                 </Link>
                                                 :((user?.role=="admin"&&(item.status!="لم ترسل"))||(user?.role=="manager"&&(item.status!="لم ترسل")))? <button type="button" className="btn btn-danger" onClick={()=>{handleundo(item)}}>تراجع</button>:(user?.role === "admin" || user?.role === "manager") ? (
@@ -244,7 +215,7 @@ const AllTasks = () => {
                                                             <button type="button" className="btn btn-danger btn-remove mx-2" data-id={item._id}>حذف</button>
                                                         </>
                                                     ) : user?.role === 'employee' && item?.status === "تم الإرسال" ? (
-                                                        <Link to={`/newReport?taskcode=${item.code}`}>
+                                                        <Link to={`/newReport?taskcode=${encodeURIComponent(item.code)}`}>
                                                             <button type='submit' className='btn btn-primary mt-3' style={{ float: 'right' }}>ارسال التقرير</button>
                                                         </Link>
                                                     ) : "قيد المراجعة"}

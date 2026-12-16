@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-redundant-roles */
-import React, { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import { signupUser } from '../../Redux/actions/authAction';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +14,6 @@ const AddUserPage = () => {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('');
   const dispatch = useDispatch();
-  const user = useSelector(state => state.authReducer.signupUser);
   const [load,setLoad]=useState(false);
   const addNewUser = async () => {
     if (!firstname || !lastname || !username || !password || !role) {
@@ -25,44 +24,16 @@ const AddUserPage = () => {
       });
       return;
     }
-    await dispatch(signupUser({
-      first_name: firstname,
-      last_name: lastname,
-      username: username,
-      password: password,
-      role: role
-    }))
-    setLoad(true)
+    if (load) return;
+    setLoad(true);
+    const result = await dispatch(signupUser({first_name:firstname,last_name:lastname,username,password,role}));
+    setLoad(false);
+    if (result?.status === 201) {
+      navigate('/alluser');
+    } else {
+      Swal.fire('خطأ',result?.status === 409 ? 'اسم المستخدم موجود بالفعل' : 'تعذر إضافة الحساب، راجع البيانات', 'error');
+    }
   }
-  useEffect(()=>{
-    if(load===true && user.status ===201){
-      console.log(user)
-      Swal.fire({
-        title: 'عملية ناجحة',
-        text: 'تم اضافة الحساب بنجاح',
-        icon: 'success',
-        showConfirmButton: false,
-        allowOutsideClick: false,
-        allowEscapeKey: false,
-        timer: 1500,
-        timerProgressBar: true
-    }).then(()=>{
-      navigate('/alluser')
-    })
-    }
-    else if(load===true && user.status !== 201){
-      Swal.fire({
-        title: 'عملية غير ناجحة',
-        text: 'اسم المستخدم موجود بالفعل',
-        icon: 'error',
-        showConfirmButton: false,
-        allowOutsideClick: false,
-        allowEscapeKey: false,
-        timer: 1500,
-        timerProgressBar: true
-    })
-    }
-  },[user,load])
 
   return (
     <>
@@ -143,7 +114,7 @@ const AddUserPage = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <button type="button" className="btn btn-primary mt-4" onClick={addNewUser}>Create New Account</button>
+                      <button type="button" className="btn btn-primary mt-4" onClick={addNewUser} disabled={load}>Create New Account</button>
                     </div>
                   </form>
                 </div>

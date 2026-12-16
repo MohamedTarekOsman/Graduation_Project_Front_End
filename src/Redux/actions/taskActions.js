@@ -13,6 +13,7 @@ export const getAllTasks=()=>async (dispatch)=>{
             type:GET_ALL_TASKS,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -29,6 +30,7 @@ export const createTask=(formData)=>async (dispatch)=>{
             type:CREATE_TASK,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -41,13 +43,15 @@ export const createTask=(formData)=>async (dispatch)=>{
 //get one task with id
 export const getOneTask=(code)=>async (dispatch)=>{
     try{
-        const response=await useGetDataToken(`/tasks/${code}`);
+        const response=await useGetDataToken(`/tasks/${encodeURIComponent(code)}`);
         dispatch({
             type:GET_ONE_TASK,
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
+        dispatch({type:GET_ONE_TASK, payload:{data:[]}});
         dispatch({
             type:GET_ERROR,
             payload: "Error " + e,
@@ -65,6 +69,7 @@ export const deleteTask=(id)=>async (dispatch)=>{
             payload:response,
             loading:true
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -81,6 +86,7 @@ export const updateTask=(id,formdata)=>async (dispatch)=>{
             type:UPDATE_TASK,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,

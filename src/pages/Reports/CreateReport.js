@@ -3,14 +3,13 @@ import { useFormik } from 'formik'
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import * as Yup from 'yup'
-import {  getOneTask, updateTask } from '../../Redux/actions/taskActions'
+import {  getOneTask } from '../../Redux/actions/taskActions'
 import { ToastContainer } from 'react-toastify'
 import 'flatpickr/dist/flatpickr.min.css'
 import Swal from 'sweetalert2'
 import SideNavbar from '../../components/SideNavbar'
 import TopNavbar from "../../components/TopNavbar";
 import { useNavigate, useSearchParams } from 'react-router-dom'
-// import { createNotification } from '../../Redux/actions/notificationsAction'
 import { createEmployeeLastJob } from '../../Redux/actions/employeeLastJobAcion'
 
 const CreateReport = () => {
@@ -18,11 +17,7 @@ const CreateReport = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const taskcode = searchParams.get('taskcode');
-  const [load, setLoad] = useState(false);
   const [oneLoad, setOneLoad] = useState(false);
-  const [ws, setWs] = useState(null);
-  const current_user = JSON.parse(localStorage.getItem('user'));
-  const employeeLastJob =useSelector(state => state.employeeLastJobReducer.emplyeeLastJob)
   const onetask = useSelector(state => state.taskReducer.oneTask)
   const [initialValues, setInitialValues] = useState({
     code: "",
@@ -33,81 +28,15 @@ const CreateReport = () => {
     report:"",
   });
 
-  const handleSubmit = async (values) => {
-    await dispatch(createEmployeeLastJob({
-      code: values.code,
-      department: values.department,
-      subject: values.subject,
-      info: values.info,
-      notes: values.notes,
-      report: values.report,
-      status:"تم الإرسال",
-      sent:true,
-      userId:current_user?._id
-    }))
-    if(oneLoad==true){
-      await dispatch(updateTask(onetask?.data[0]._id,{
-          status:"في انتظار القبول او الرفض"
-      }))
-    }
-    
-    setLoad(true);
+  const handleSubmit = async ({code,report}) => {
+    const saved = await dispatch(createEmployeeLastJob({code,report}));
+    if (!saved) return Swal.fire('خطأ','تعذر إرسال التقرير','error');
+    navigate('/report');
   };
-
-  useEffect(() => {
-    if (load) {
-      console.log(employeeLastJob)
-      if (employeeLastJob.status == 200) {
-        // dispatch(createNotification({
-        //   user_id: current_user._id,
-        //   sender_name: current_user.username,
-        //   message: employeeLastJob?.data?.data?.info,
-        //   task_code: employeeLastJob?.data?.data?.code,
-        //   message_type: "alert-info",
-        // }));
-        Swal.fire({
-          title: 'تم التحقق!',
-          text: 'جارى الآن معالجة البيانات.',
-          icon: 'success',
-          showConfirmButton: false,
-          timer: 1500,
-          timerProgressBar: true,
-          allowOutsideClick: false,
-          allowEscapeKey: false,
-        });
-
-        setTimeout(() => {
-          navigate('/report');
-        }, 1500);
-
-        // if (ws && employeeLastJob.data) {
-        //   ws.send(JSON.stringify(employeeLastJob.data));
-        // }
-
-      } else {
-        Swal.fire({
-          title: 'خطأ!',
-          text: 'تم ارسال التقرير بالفعل',
-          icon: 'error',
-          timer: 1500,
-          showConfirmButton: false,
-        });
-        setTimeout(() => {
-          navigate('/allTasks');
-        }, 1500);
-      }
-      dispatch({ type: 'RESET_CREATE_TASK' });
-      setLoad(false);
-    }
-  }, [load]);
 
   const validationSchema = Yup.object({
     code: Yup.string().required('is Required'),
-    department: Yup.string().required('is Required'),
-    subject: Yup.string().required('is Required'),
-    info: Yup.string().required('is Required'),
-    notes: Yup.string().required('is Required'),
-    report: Yup.string().required('is Required'),
+    report: Yup.string().trim().required('اكتب نص التقرير'),
   });
 
   const Formik = useFormik({
@@ -118,27 +47,16 @@ const CreateReport = () => {
   });
 
   useEffect(() => {
-    const socket = new WebSocket('ws://localhost:8000');
-
-    socket.onopen = () => {
-      setWs(socket);
-    };
-
-    const gettaskwithcode = async () => {
-      await dispatch(getOneTask(taskcode));
-      setOneLoad(true);
-    };
-    gettaskwithcode();
-
-    return () => {
-      if (ws) {
-        ws.close();
-      }
-    };
+    let active = true;
+    setOneLoad(false);
+    if (taskcode) dispatch(getOneTask(taskcode)).then(result => {
+      if (active && result?.data?.length) setOneLoad(true);
+    });
+    return () => { active = false; };
   }, [taskcode]);
 
   useEffect(() => {
-    if (oneLoad && onetask.data) {
+    if (oneLoad && onetask.data?.[0]) {
       setInitialValues({
         code: onetask.data[0].code || '',
         department: onetask.data[0].department || '',
@@ -253,7 +171,7 @@ const CreateReport = () => {
                   <div className='alert alert-danger'>{Formik.errors.notes}</div>
                 ) : null}
               </div>
-              <button type='submit' className='btn btn-success mt-3' style={{ float: 'right' }}>ارسال التقرير </button>
+              <button type='submit' disabled={!oneLoad || Formik.isSubmitting} className='btn btn-success mt-3' style={{ float: 'right' }}>ارسال التقرير </button>
             </form>
           </div>
         </div>

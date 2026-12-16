@@ -6,7 +6,7 @@ import { deleteTask, getAllTasks, getOneTask, updateTask } from '../../Redux/act
 import SideNavbar from '../../components/SideNavbar'
 import TopNavbar from '../../components/TopNavbar'
 import  DataTable  from 'datatables.net-dt'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import { deleteEmployeeLastJob } from '../../Redux/actions/employeeLastJobAcion'
 
@@ -17,15 +17,17 @@ const OneTask = () => {
     // const {code}=useParams()
     const [dataLoaded, setDataLoaded] = useState(false);
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const task = useSelector(state => state.taskReducer.oneTask);
 
     useEffect(() => {
         const getTasks = async () => {
-            await dispatch(getOneTask(taskcode));
+            setDataLoaded(false);
+            if (taskcode) await dispatch(getOneTask(taskcode));
             setDataLoaded(true);
         };
         getTasks();
-    }, [dispatch]);
+    }, [dispatch,taskcode]);
 
     useEffect(() => {
         let dataTable;
@@ -58,7 +60,7 @@ const OneTask = () => {
             timer: 1500,
             timerProgressBar: true
         }).then(() => {
-            window.location.reload();
+            navigate('/allTasks');
         });
     }
 
@@ -130,7 +132,7 @@ const OneTask = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {task.data? (
+                                    {task.data?.[0]? (
                                             <tr key={task.data[0]._id}>
                                                 <td>{task.data[0].registration_date}</td>
                                                 <td>{task.data[0].code}</td>
@@ -141,23 +143,23 @@ const OneTask = () => {
                                                 <td>{user?.role=="employee"&&task.data[0]?.status=="تم الإرسال"?"لم ترسل":task.data[0]?.status}</td>
                                                 <td>
                                                 {((user?.role=="admin"&&(task.data[0]?.status=='في انتظار القبول او الرفض'))||(user?.role=="manager"&&(task.data[0]?.status=='في انتظار القبول او الرفض')))?
-                                                <Link to={`/report?taskcode=${task.data[0]?.code}`}>
+                                                <Link to={`/report?taskcode=${encodeURIComponent(task.data[0]?.code)}`}>
                                                     <button type="button" className="btn btn-primary">مراجعة</button>
                                                 </Link>
                                                 :((user?.role=="admin"&&(task.data[0]?.status!="لم ترسل"))||(user?.role=="manager"&&(task.data[0]?.status!="لم ترسل")))? <button type="button" className="btn btn-danger" onClick={()=>{handleundo(task.data[0])}}>تراجع</button>:(user?.role === "admin" || user?.role === "manager") ? (
                                                         <>
-                                                            <button type="button" className="btn btn-primary btn-edit" data-id={task.data[0]?._id}>تعديل</button>
+                                                            <Link className="btn btn-primary" to={`/allTasks?edit=${encodeURIComponent(task.data[0]?._id)}`}>تعديل</Link>
                                                             <button type="button" className="btn btn-danger btn-remove mx-2" data-id={task.data[0]?._id}>حذف</button>
                                                         </>
-                                                    ) : user?.role === 'employee' && task.data[0]?.status === "تم الإرسال" ? (
-                                                        <Link to={`/newReport?taskcode=${task.data[0]?.code}`}>
+                                                    ) : user?.role === 'employee' && ["تم الإرسال","مرفوض"].includes(task.data[0]?.status) ? (
+                                                        <Link to={`/newReport?taskcode=${encodeURIComponent(task.data[0]?.code)}`}>
                                                             <button type='submit' className='btn btn-primary mt-3' style={{ float: 'right' }}>ارسال التقرير</button>
                                                         </Link>
                                                     ) : "قيد المراجعة"}
                                                 </td>
                                             </tr>
                                         
-                                    ) : ""}
+                                    ) : <tr><td colSpan={8}>{dataLoaded ? "لا توجد مهمة مطابقة" : "جاري التحميل"}</td></tr>}
                                 </tbody>
                             </table>
                         </div>

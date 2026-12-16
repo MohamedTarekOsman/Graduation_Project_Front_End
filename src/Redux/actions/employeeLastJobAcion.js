@@ -14,6 +14,7 @@ export const createEmployeeLastJob=(formData)=>async (dispatch)=>{
             type:CREATE_EMPLOYEE_LAST_JOB,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -30,6 +31,7 @@ export const getAllEmployeeLastJobs=()=>async (dispatch)=>{
             type:GET_ALL_EMPLOYEE_LAST_JOB,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -41,11 +43,12 @@ export const getAllEmployeeLastJobs=()=>async (dispatch)=>{
 //delete task with id
 export const deleteEmployeeLastJob=(code)=>async (dispatch)=>{
     try{
-        const response=await useDeleteData(`/employeeLastJob/${code}`);
+        const response=await useDeleteData(`/employeeLastJob/${encodeURIComponent(code)}`);
         dispatch({
             type:DELETE_EMPLOYEE_LAST_JOB,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,
@@ -62,6 +65,7 @@ export const updateEmployeeLastJob=(id,formdata)=>async (dispatch)=>{
             type:UPDATE_EMPLOYEE_LAST_JOB,
             payload:response,
         })
+        return response;
     }catch(e){
         dispatch({
             type:GET_ERROR,

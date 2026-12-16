@@ -1,45 +1,44 @@
 /* eslint-disable eqeqeq */
 /* eslint-disable jsx-a11y/anchor-is-valid */
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../images/logo.png'
 import './SideNavbar.css' // Import the CSS file
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
+import { FaHome, FaPlusSquare, FaTasks, FaWallet, FaUserPlus, FaFileAlt, FaUsersCog, FaCalendarAlt, FaEnvelope, FaSignOutAlt, FaBars, FaTimes } from 'react-icons/fa'
 import { createWallet, getAllWallet } from '../Redux/actions/walletAction'
 import { getAllTasks } from '../Redux/actions/taskActions'
 
 const SideNavbar = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const [currentUser, setCurrentUser] = useState(null);
-    const [dataLoaded, setDataLoaded] = useState(false);
-    const alltasks = useSelector(state => state.taskReducer.task);
+    const currentUser = JSON.parse(localStorage.getItem('user'));
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [loadingTasks, setLoadingTasks] = useState(false);
     const dispatch = useDispatch();
-
-    useEffect(() => {
-        const getWallets = async () => {
-            await Promise.all([
-                dispatch(getAllWallet()),
-                dispatch(getAllTasks())
-            ]);
-            setDataLoaded(true);
-        };
-        getWallets();
-    }, [dispatch]);
-
-    useEffect(() => {
-        const storedUser = JSON.parse(localStorage.getItem('user'));
-        setCurrentUser(storedUser);
-    }, []);
 
     const handleLogout = () => {
         localStorage.removeItem('user');
         localStorage.removeItem('token');
-        navigate('/login');
+        dispatch({type:'SESSION_CLEARED'});
+        navigate('/login', {replace:true});
     }
 
-    const SendTask = () => {
+    const SendTask = async () => {
+        if (loadingTasks) return;
+        setLoadingTasks(true);
+        const taskResult = await dispatch(getAllTasks());
+        setLoadingTasks(false);
+        if (!taskResult) {
+            Swal.fire('خطأ', 'تعذر تحميل المهام', 'error');
+            return;
+        }
+        const tasks = (taskResult.data || []).filter(item => item.status === 'تم القبول');
+        if (!tasks.length) {
+            Swal.fire('لا توجد مهام مقبولة', '', 'info');
+            return;
+        }
         Swal.fire({
             title: 'اختر كود المهمة',
             html: `
@@ -73,14 +72,12 @@ const SideNavbar = () => {
                 var container_height = document.getElementById('swal2-html-container');
                 container_height.style.height = '200px';
 
-                if (dataLoaded) {
-                    alltasks.data.filter(item => item.status === "تم القبول").forEach(function (task) {
+                tasks.forEach(function (task) {
                         var option = document.createElement('option');
                         option.value = task.code;
                         option.textContent = task.code.split('(')[1]?.split(')')[0] || task.code;
                         missionSelect.appendChild(option);
-                    });
-                }
+                });
             },
             inputAttributes: {
                 autocapitalize: 'off',
@@ -92,13 +89,21 @@ const SideNavbar = () => {
                 const selectedTask = document.getElementById('Mission_name').value;
                 const amountReceived = document.getElementById('amount_received_from_customer').value;
                 const current_user = JSON.parse(localStorage.getItem('user'));
+                if (!selectedTask || !amountReceived || Number(amountReceived) < 0) {
+                    Swal.showValidationMessage('اختر المهمة واكتب مبلغاً صحيحاً');
+                    return false;
+                }
                 return { code: selectedTask, amount_received_from_customer: amountReceived, receiver: current_user.username };
             },
             allowOutsideClick: () => !Swal.isLoading(),
-        }).then((result) => {
+        }).then(async (result) => {
             if (result.isConfirmed) {
                 if (result.value) {
-                    dispatch(createWallet(result.value));
+                    const saved = await dispatch(createWallet(result.value));
+                    if (!saved) {
+                        Swal.fire('خطأ', 'تعذر تسجيل المبلغ', 'error');
+                        return;
+                    }
                     Swal.fire({
                         title: 'Success!',
                         text: 'تم تسجيل المبلغ بنجاح',
@@ -116,9 +121,10 @@ const SideNavbar = () => {
         });
     };
     return (
-        <aside className="sidenav bg-light navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-4 shadow">
+        <>
+        <button type="button" className="ems-menu-toggle btn btn-primary" aria-controls="ems-sidebar" aria-expanded={menuOpen} aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <FaTimes/> : <FaBars/>}</button>
+        <aside id="ems-sidebar" className={`sidenav bg-light navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-4 shadow ${menuOpen ? 'ems-menu-open' : ''}`} onClick={event => { if (event.target.closest('a')) setMenuOpen(false); }}>
             <div className="sidenav-header">
-                <i className="fas fa-times p-3 cursor-pointer text-secondary opacity-5 position-absolute end-0 top-0 d-none d-xl-none" aria-hidden="true" id="iconSidenav"></i>
                 <a className="navbar-brand m-0 d-flex align-items-center">
                     <img src={logo} className="navbar-brand-img h-100 rounded-circle me-2" alt="main_logo" />
                     <span className="ms-1 font-weight-bold">PapperLess</span>
@@ -130,7 +136,7 @@ const SideNavbar = () => {
                     <li className="nav-item">
                         <Link className={`nav-link ${location.pathname === '/' ? "active" : ""}`} to="/">
                             <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                <i className="fas fa-home text-primary text-sm opacity-10"></i>
+                                <FaHome aria-hidden="true" className="text-primary text-sm opacity-10" />
                             </div>
                             <span className="nav-link-text">الرئيسية</span>
                         </Link>
@@ -139,7 +145,7 @@ const SideNavbar = () => {
                         <li className="nav-item">
                             <Link className={`nav-link ${location.pathname === '/newTask' ? "active" : ""}`} to="/newTask">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-plus-square text-success text-sm opacity-10"></i>
+                                    <FaPlusSquare aria-hidden="true" className="text-success text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">مهمة جديدة</span>
                             </Link>
@@ -149,7 +155,7 @@ const SideNavbar = () => {
                     <li className="nav-item">
                     <Link className={`nav-link ${location.pathname === '/allTasks' ? "active" : ""}`} to="/allTasks">
                         <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                            <i className="fas fa-tasks text-warning text-sm opacity-10"></i>
+                            <FaTasks aria-hidden="true" className="text-warning text-sm opacity-10" />
                         </div>
                         <span className="nav-link-text">نافذة العمل</span>
                     </Link>
@@ -158,7 +164,7 @@ const SideNavbar = () => {
                     <li className="nav-item">
                         <Link className={`nav-link ${location.pathname === '/allTasks' ? "active" : ""}`} to="/allTasks">
                             <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                <i className="fas fa-tasks text-warning text-sm opacity-10"></i>
+                                <FaTasks aria-hidden="true" className="text-warning text-sm opacity-10" />
                             </div>
                             <span className="nav-link-text">عرض جميع المهام</span>
                         </Link>
@@ -167,7 +173,7 @@ const SideNavbar = () => {
                         <li className="nav-item">
                             <Link className={`nav-link ${location.pathname === '/wallet' ? "active" : ""}`} to="/wallet">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-wallet text-info text-sm opacity-10"></i>
+                                    <FaWallet aria-hidden="true" className="text-info text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">الخزنة</span>
                             </Link>
@@ -177,7 +183,7 @@ const SideNavbar = () => {
                         <li className="nav-item" onClick={SendTask}>
                             <Link className="nav-link" to="#">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-wallet text-info text-sm opacity-10"></i>
+                                    <FaWallet aria-hidden="true" className="text-info text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">تسجيل مصروف جديد</span>
                             </Link>
@@ -187,7 +193,7 @@ const SideNavbar = () => {
                         <li className="nav-item">
                             <Link className={`nav-link ${location.pathname === '/addUser' ? "active" : ""}`} to="/addUser">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-user-plus text-danger text-sm opacity-10"></i>
+                                    <FaUserPlus aria-hidden="true" className="text-danger text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">اضافة مستخدم</span>
                             </Link>
@@ -196,7 +202,7 @@ const SideNavbar = () => {
                         <li className="nav-item">
                             <Link className={`nav-link ${location.pathname === '/report' ? "active" : ""}`} to="/report">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-file-alt text-primary text-sm opacity-10"></i>
+                                    <FaFileAlt aria-hidden="true" className="text-primary text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">التقارير</span>
                             </Link>
@@ -205,7 +211,7 @@ const SideNavbar = () => {
                         <li className="nav-item">
                             <Link className={`nav-link ${location.pathname === '/alluser' ? "active" : ""}`} to="/alluser">
                                 <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                    <i className="fas fa-users-cog text-secondary text-sm opacity-10"></i>
+                                    <FaUsersCog aria-hidden="true" className="text-secondary text-sm opacity-10" />
                                 </div>
                                 <span className="nav-link-text">ادارة المستخدمين</span>
                             </Link>
@@ -214,7 +220,7 @@ const SideNavbar = () => {
                     <li className="nav-item">
                         <Link className={`nav-link ${location.pathname === '/attendanceCalender' ? "active" : ""}`} to="/attendanceCalender">
                             <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                <i className="fas fa-calendar-alt text-success text-sm opacity-10"></i>
+                                <FaCalendarAlt aria-hidden="true" className="text-success text-sm opacity-10" />
                             </div>
                             <span className="nav-link-text">سجل الحضور</span>
                         </Link>
@@ -222,7 +228,7 @@ const SideNavbar = () => {
                     <li className="nav-item">
                         <Link className={`nav-link ${location.pathname === '/chat' ? "active" : ""}`} to="/chat">
                             <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                <i className="fas fa-envelope text-primary text-sm opacity-10"></i>
+                                <FaEnvelope aria-hidden="true" className="text-primary text-sm opacity-10" />
                             </div>
                             <span className="nav-link-text">الرسائل</span>
                         </Link>
@@ -230,7 +236,7 @@ const SideNavbar = () => {
                     <li onClick={handleLogout} className="nav-item">
                         <Link className="nav-link" to="">
                             <div className="icon icon-shape icon-sm border-radius-md text-center me-2 d-flex align-items-center justify-content-center">
-                                <i className="fas fa-sign-out-alt text-danger text-sm opacity-10"></i>
+                                <FaSignOutAlt aria-hidden="true" className="text-danger text-sm opacity-10" />
                             </div>
                             <span className="nav-link-text">تسجيل الخروج</span>
                         </Link>
@@ -238,6 +244,7 @@ const SideNavbar = () => {
                 </ul>
             </div>
         </aside>
+        </>
     )
 }
 

@@ -10,16 +10,13 @@ import {
   getAllUsers,
   updateUser,
 } from "../../Redux/actions/usersAction";
-import { getAllTasks, getOneTask, updateTask } from "../../Redux/actions/taskActions"; // Import updateTask action
+import { getAllTasks, updateTask } from "../../Redux/actions/taskActions"; // Import updateTask action
 import Swal from "sweetalert2";
-import { createNotification } from "../../Redux/actions/notificationsAction";
 
 const AllUsers = () => {
   const [dataLoaded, setDataLoaded] = useState(false);
-  const [onedataLoaded, setOneDataLoaded] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [currentUser,SetCurrentUser]=useState(null);
-  const [oneTask,SetOneTask]=useState("");
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -31,172 +28,38 @@ const AllUsers = () => {
 
   const dispatch = useDispatch();
   const allusers = useSelector((state) => state.userReducer.user);
-  const alltasks = useSelector((state) => state.taskReducer.task);
-  const updatedtask=useSelector((state) => state.taskReducer.updateTask)
-  const [ws, setWs] = useState(null);
   useEffect(() => {
-    SetCurrentUser(JSON.parse(localStorage.getItem('user')))
-    const getUsers = async () => {
-      await dispatch(getAllUsers());
-      await dispatch(getAllTasks());
-      setDataLoaded(true);
-    };
-    getUsers();
-    const socket = new WebSocket('ws://localhost:8000');
+    SetCurrentUser(JSON.parse(localStorage.getItem('user')));
+    dispatch(getAllUsers()).then(() => setDataLoaded(true));
+  }, [dispatch]);
 
-    socket.onopen = () => {
-      setWs(socket);
-    };
-
-    return () => {
-      if (ws) {
-        ws.close();
-      }
-    };
-  }, []);
-  
-  
   useEffect(() => {
-    if (dataLoaded) {
-      const dataTable = new DataTable("#myTable", {
-        searchable: true,
-      });
+    if (!dataLoaded) return;
+    const dataTable = new DataTable('#myTable', {searching:true});
+    return () => dataTable.destroy();
+  }, [dataLoaded,allusers.data]);
 
-      return () => {
-        dataTable.destroy();
-      };
-    }
-  }, [dataLoaded]);
-
-  const SendTask = async(selecteduser) => {
-    Swal.fire({
-      title: "اختر كود المهمة",
-      html: `
-        <style>
-          .swal-container {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-          }
-          .swal-select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 14px;
-            margin-top: 25px;
-          }
-          .swal-select:focus {
-            outline: none;
-            border-color: #66afe9;
-            box-shadow: 0 0 8px rgba(102, 175, 233, 0.6);
-          }
-        </style>
-        <div class="swal-container">
-          <select required name="Mission_name" id="Mission_name" class="swal-select" placeholder="المهمة">
-          </select>
-        </div>
-      `,
-      didOpen: function () {
-        var missionSelect = document.getElementById("Mission_name");
-        var container_height = document.getElementById("swal2-html-container");
-        container_height.style.height = "200px";
-  
-        if (dataLoaded) {
-          alltasks.data
-            .filter((item) => item.sent === false)
-            .forEach(function (task) {
-              var option = document.createElement("option");
-              option.value = JSON.stringify(task);
-              option.textContent =
-                task.code.split("(")[1]?.split(")")[0] || task.code;
-              missionSelect.appendChild(option);
-            });
-        }
-      },
-      inputAttributes: {
-        autocapitalize: "off",
-      },
-      showCancelButton: true,
-      confirmButtonText: "Send",
-      showLoaderOnConfirm: true,
-      preConfirm: async() => {
-        const selectedTaskString = document.getElementById("Mission_name").value;
-        const selectedTask = JSON.parse(selectedTaskString);
-        await dispatch(
-          updateTask(selectedTask._id, {
-            userId: selecteduser._id,
-            sent: true,
-            status:"تم الإرسال"
-          })
-        ).then(() => {
-          dispatch(getAllTasks());
-        });
-        setOneDataLoaded(true)
-        await dispatch(
-          createNotification({
-            user_id: selecteduser._id,
-            sender_name: currentUser.username,
-            message: selectedTask.info,
-            task_code:selectedTask.code,
-            message_type: "alert-info",
-          })
-        );
-        
-        await dispatch(getOneTask(selectedTask._id));
-        SetOneTask(selectedTask)
-      },
-      allowOutsideClick: () => !Swal.isLoading(),
-    }).then((result) => {
-      if (result.isConfirmed) {
-        if (result.value) {
-          Swal.fire({
-            title: "Success!",
-            text: "تم ارسال الموضوع بنجاح",
-            icon: "success",
-          }).then(() => {
-            dispatch(getAllTasks());
-            
-          });
-        } else {
-          Swal.fire({
-            title: "Error",
-            text: "Failed to send subject",
-            icon: "error",
-          });
-        }
-      }
+  const SendTask = async (selecteduser) => {
+    const tasks = await dispatch(getAllTasks());
+    const options = Object.fromEntries((tasks?.data || []).filter(task => !task.sent).map(task => [task._id, task.code]));
+    if (!Object.keys(options).length) return Swal.fire('لا توجد مهام جاهزة للإرسال','','info');
+    const result = await Swal.fire({
+      title:'اختر كود المهمة', input:'select', inputOptions:options, inputPlaceholder:'اختر المهمة',
+      showCancelButton:true, confirmButtonText:'إرسال', inputValidator:value => value ? undefined : 'اختر المهمة'
     });
+    if (!result.isConfirmed) return;
+    const saved = await dispatch(updateTask(result.value,{userId:selecteduser._id,sent:true,status:'تم الإرسال'}));
+    if (!saved) return Swal.fire('خطأ','تعذر إرسال المهمة','error');
+    Swal.fire('تم إرسال المهمة','','success');
   };
-  useEffect(()=>{
-    if (onedataLoaded===true && ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({
-        data: updatedtask
-      }));
-      console.log(updatedtask)
-    } else {
-      console.error('WebSocket connection is not open');
-    }
-  },[onedataLoaded])
-
-  
-  
-  
 
   const deleteuser = async (id) => {
-    await dispatch(deleteUser(id));
-    Swal.fire({
-      title: "عملية ناجحة",
-      text: "تم ازالة الحساب بنجاح",
-      icon: "success",
-      showConfirmButton: false,
-      allowOutsideClick: false,
-      allowEscapeKey: false,
-      timer: 1500,
-      timerProgressBar: true,
-    }).then(() => {
-      window.location.reload();
-    });
+    const confirm = await Swal.fire({title:'حذف الحساب؟',icon:'warning',showCancelButton:true,confirmButtonText:'حذف'});
+    if (!confirm.isConfirmed) return;
+    const deleted = await dispatch(deleteUser(id));
+    if (!deleted) return Swal.fire('خطأ','تعذر حذف الحساب','error');
+    await dispatch(getAllUsers());
+    Swal.fire('تم حذف الحساب','','success');
   };
 
   const handleEditButtonClick = (user) => {
@@ -224,17 +87,11 @@ const AllUsers = () => {
   };
 
   const updateuser = async () => {
-    const updatedFormData = { ...formData };
-
-    if (isChangingPassword) {
-      // Handle password update separately
-      await dispatch(
-        updateUser(selectedUserId, { password: updatedFormData.password })
-      );
-    } else {
-      // Handle general user information update
-      await dispatch(updateUser(selectedUserId, updatedFormData));
-    }
+    const payload = isChangingPassword ? {password:formData.password} : {
+      first_name:formData.first_name,last_name:formData.last_name,username:formData.username,role:formData.role
+    };
+    const saved = await dispatch(updateUser(selectedUserId,payload));
+    if (!saved) return Swal.fire('خطأ','تعذر تحديث الحساب، راجع البيانات','error');
 
     Swal.fire({
       title: "عملية ناجحة",
