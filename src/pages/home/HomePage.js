@@ -89,6 +89,12 @@ const deletePrivateNote=async(id) => {
 
   useEffect(() => {
     const calendar = new Calendar(document.getElementById('calendar'), {
+      eventDisplay: 'block',
+      dayMaxEvents: 3,
+      eventDidMount({el,event}) {
+        el.title = event.title;
+        el.setAttribute('aria-label', event.title);
+      },
       eventClick(info) {
         Swal.fire({ titleText: info.event.title, text: 'Start Date: ' + info.event.startStr, icon: 'info' });
       }
@@ -110,6 +116,17 @@ const deletePrivateNote=async(id) => {
 
   return (
     <>
+    <style>{`
+      #calendar .fc-daygrid-event,
+      #calendar .fc-daygrid-event .fc-event-main,
+      #calendar .fc-daygrid-event .fc-event-main-frame,
+      #calendar .fc-daygrid-event .fc-event-title-container { min-width: 0; overflow: hidden; }
+      #calendar .fc-daygrid-event .fc-event-title { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      @media (max-width: 600px) {
+        #calendar .fc-header-toolbar { display:flex; flex-wrap:wrap; gap:.4rem; }
+        #calendar .fc-toolbar-title { font-size:1.15rem; }
+      }
+    `}</style>
     <SideNavbar/>
 
     <main className="main-content position-relative border-radius-lg ">
