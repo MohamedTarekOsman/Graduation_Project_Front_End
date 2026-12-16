@@ -3,9 +3,12 @@
 /* eslint-disable jsx-a11y/anchor-is-valid */
 /* eslint-disable eqeqeq */
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaBell, FaHome, FaSearch, FaUser } from 'react-icons/fa';
 
 const TopNavbar = () => {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState('');
   const [notifications, setNotifications] = useState(() => {
     const storedNotifications = localStorage.getItem('notifications');
     return storedNotifications ? JSON.parse(storedNotifications) : [];
@@ -16,7 +19,9 @@ const TopNavbar = () => {
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem('user'));
     setCurrentUser(storedUser);
-    const socket = new WebSocket(process.env.REACT_APP_WS_URL || 'ws://localhost:8000');
+    const socketUrl = process.env.REACT_APP_WS_URL;
+    if (!socketUrl || (window.location.protocol === 'https:' && !socketUrl.startsWith('wss:'))) return;
+    const socket = new WebSocket(socketUrl);
 
     socket.onopen = () => {
       console.log('WebSocket connection established');
@@ -69,25 +74,25 @@ const TopNavbar = () => {
         
         <div className="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4" id="navbar">
           <div className="ms-md-auto pe-md-3 d-flex align-items-center">
-            <div className="input-group">
-              <span className="input-group-text text-body"><i className="fas fa-search" aria-hidden="true"></i></span>
-              <input type="text" className="form-control" placeholder="Type here..." />
-            </div>
+            <form className="input-group" role="search" onSubmit={event => { event.preventDefault(); if (search.trim()) navigate(`/oneTask?taskcode=${encodeURIComponent(search.trim())}`); }}>
+              <button type="submit" className="input-group-text text-body" aria-label="بحث"><FaSearch aria-hidden="true" /></button>
+              <input aria-label="ابحث بكود المهمة" type="search" className="form-control" placeholder="ابحث بكود المهمة" value={search} onChange={event => setSearch(event.target.value)} />
+            </form>
           </div>
           <ul className="navbar-nav justify-content-end">
             <li className="nav-item d-flex align-items-center">
               <a href="#" className="nav-link text-white font-weight-bold px-0">
-                <i className="fa fa-user me-sm-1 "></i>
+                <FaUser className="me-sm-1" aria-hidden="true" />
               </a>
             </li>
             <li className="nav-item px-3 d-flex align-items-center">
               <Link to="/" className="nav-link text-white p-0">
-                <i className="fa fa-home fixed-plugin-button-nav cursor-pointer"></i>
+                <FaHome className="fixed-plugin-button-nav cursor-pointer" aria-hidden="true" />
               </Link>
             </li>
             <li className="nav-item dropdown pe-2 d-flex align-items-center">
               <a href="javascript:;" className="nav-link text-white p-0" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
-                <i className="fa fa-bell cursor-pointer"></i>
+                <FaBell className="cursor-pointer" aria-hidden="true" />
               </a>
               <ul className="dropdown-menu dropdown-menu-end px-2 py-3 me-sm-n4" aria-labelledby="dropdownMenuButton">
                 {currentUser && currentUser.role === 'admin'
