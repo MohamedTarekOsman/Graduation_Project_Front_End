@@ -21,8 +21,6 @@
     <link href="%PUBLIC_URL%/assets/css/nucleo-svg.css" rel="stylesheet" />
     <!-- CSS Files -->
     <link id="pagestyle" href="%PUBLIC_URL%/assets/css/argon-dashboard.css?v=2.0.4" rel="stylesheet" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.8/css/dataTables.dataTables.min.css"/>
     <script>
       try {
         var savedTheme = localStorage.getItem('ems-theme');
@@ -39,10 +37,8 @@
     </div>
     
     <div class="fixed-plugin">
-      <button type="button" aria-label="الإعدادات" class="fixed-plugin-button text-dark position-fixed px-3 py-2 pb-1 border-0">
-        <i class="material-symbols-outlined">
-          settings
-          </i>
+      <button type="button" aria-label="الإعدادات" class="fixed-plugin-button position-fixed border-0" style="background:#f8fafc;color:#24334a;padding:.65rem .8rem">
+        <svg style="pointer-events:none" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-1.79 1.79-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.5v.09h-2.54v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06-1.79-1.79.06-.06A1.65 1.65 0 0 0 8.22 15a1.65 1.65 0 0 0-1.5-1h-.09v-2.54h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06 1.79-1.79.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.5v-.09h2.54v.09a1.65 1.65 0 0 0 1 1.5 1.65 1.65 0 0 0 1.82-.33l.06-.06 1.79 1.79-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.5 1h.09V14h-.09a1.65 1.65 0 0 0-1.5 1z" transform="translate(-2 -1)"/></svg>
       </button>
       <div class="card shadow-lg">
         <div class="card-header pb-0 pt-3 ">
@@ -123,7 +119,6 @@
    }
   </script>
   <!-- Github buttons -->
-  <script async defer src="https://buttons.github.io/buttons.js"></script>
   <!-- Control Center for Soft Dashboard: parallax effects, scripts for the example pages etc -->
   <script src="%PUBLIC_URL%/assets/js/argon-dashboard.min.js"></script>
   <script>
