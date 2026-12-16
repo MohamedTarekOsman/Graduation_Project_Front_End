@@ -9,7 +9,7 @@ import attendanceReducer from './attendanceReducer'
 import employeeLastJobReducer from './employeeLastJobReducer'
 import messageReducer from './messageReducer'
 
-export default combineReducers({
+const appReducer = combineReducers({
     authReducer:authReducer,
     taskReducer:taskReducer,
     userReducer:userReducer,
@@ -20,3 +20,6 @@ export default combineReducers({
     employeeLastJobReducer:employeeLastJobReducer,
     messageReducer:messageReducer,
 })
+
+const rootReducer = (state, action) => appReducer(action.type === "SESSION_CLEARED" ? undefined : state, action);
+export default rootReducer;
